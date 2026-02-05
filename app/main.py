@@ -1,3 +1,8 @@
+from app.middleware import RequestContextMiddleware
+from app.logging_config import configure_logging
+
+configure_logging()
+
 """
 Contoso Catalog API
 ===================
@@ -11,6 +16,8 @@ from datetime import datetime
 import uuid
 
 app = FastAPI(
+# Correlation middleware (trace_id/request_id)
+app.add_middleware(RequestContextMiddleware, service_name="contoso-catalog-api")
     title="Contoso Catalog API",
     description="Product catalog service for Contoso e-commerce",
     version="1.0.0",
@@ -232,3 +239,12 @@ def adjust_inventory(product_id: str, adjustment: int):
     product.updated_at = datetime.utcnow()
     print(f"Adjusted inventory for {product_id}: {adjustment:+d} -> {new_count}")
     return {"product_id": product_id, "new_inventory_count": new_count}
+
+@app.get("/healthz")
+def healthz():
+    return {"status":"ok","service":"contoso-catalog-api","version":"dev","timestamp":"now"}
+
+
+@app.get("/readyz")
+def readyz():
+    return {"status":"ready","service":"contoso-catalog-api","version":"dev","timestamp":"now"}
